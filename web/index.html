@@ -130,6 +130,9 @@ body.theater .panel{width:100%;max-width:min(100%,760px);margin:0 auto}
 .hcp .x{height:14px;font:800 15px/14px "Archivo",sans-serif;color:#e5484d;visibility:hidden}
 .hcp[aria-pressed=true] img{opacity:.3}
 .hcp[aria-pressed=true] .x{visibility:visible}
+/* Stacked layouts: leave room below the board's hard shadow before the panel */
+@media(max-width:720px),(orientation:portrait) and (max-width:1024px){.game{row-gap:36px}}
+body.theater .game{row-gap:36px}
 @media(max-width:480px){#board{box-shadow:0 0 0 4px var(--hard),6px 6px 0 4px var(--hard)}.panel{box-shadow:5px 5px 0 var(--hard)}}
 @media(prefers-reduced-motion:reduce){.evalbar .w{transition:none}.dots::after{animation:none;content:"..."}}
 @media(max-width:720px),(orientation:portrait) and (max-width:1024px){.game{grid-template-columns:minmax(0,1fr)}.boardcol{max-width:640px;margin:0 auto}.panel{max-width:640px;width:100%;margin:0 auto}}
