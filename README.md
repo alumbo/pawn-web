@@ -116,8 +116,12 @@ data prep, `stockfish` and `zstd` (`brew install stockfish zstd`).
 uv run demo.py            # http://localhost:8000
 ```
 
-**Play in the browser without MLX** (any OS, including Intel Macs, or a phone): `web/` holds a
-plain JavaScript port of the model that runs entirely client-side from the same weights. It
+**Play in the browser without MLX** at **[alumbo.github.io/pawn-web](https://alumbo.github.io/pawn-web/)**
+(any OS, including Intel Macs, or a phone).
+
+![Playing Pawn in the browser](assets/web-demo.png)
+
+`web/` holds a plain JavaScript port of the model that runs entirely client-side from the same weights. It
 matches the MLX model's move on 98.4% of 934 test positions; every disagreement is a near-tie
 (logit gap under 0.15) caused by MLX running the blocks in bfloat16. Serve the repo root with
 any static server:
@@ -125,6 +129,11 @@ any static server:
 ```bash
 python3 -m http.server 8000   # http://localhost:8000/web/
 ```
+
+The eval shown beside the board (+1.2, −0.3, ...) comes from the value head. Pawn predicts a win
+probability, not centipawns, but its value targets were built from Stockfish centipawns through
+Lichess's curve `wp = 1 / (1 + exp(-0.00368208 * cp))`, so the page inverts that curve to show a
+pawn score. Treat it as Pawn's opinion of the position, not Stockfish's.
 
 Pieces are Colin M.L. Burnett's set (GPLv2+), as used by Lichess and Wikipedia.
 
