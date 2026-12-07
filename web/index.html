@@ -209,6 +209,8 @@ function render() {
   $("sheet").innerHTML = sh || `<div class="empty">${me === "w" ? "You have White. Make the first move." : "Pawn opens."}</div>`;
   $("sheet").scrollTop = 1e6;
   $("undo").disabled = busy || !pawn || hist.length === 0;
+  $("bw").classList.toggle("pri", me === "w"); $("bb").classList.toggle("pri", me === "b");
+  $("bw").setAttribute("aria-pressed", me === "w"); $("bb").setAttribute("aria-pressed", me === "b");
 }
 
 function findKing(color) {
