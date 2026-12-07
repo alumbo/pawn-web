@@ -18,8 +18,8 @@ h1{font-size:clamp(30px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 .sub{color:var(--mute);margin:0}
 :root{--S:max(280px,min(680px,calc(100svh - 130px)))}
 .game{display:grid;grid-template-columns:minmax(0,var(--S)) minmax(260px,320px);gap:clamp(16px,3vw,32px);align-items:start;justify-content:center}
-.boardcol{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;width:100%}
-.evalbar{position:relative;border-radius:4px;overflow:hidden;background:#2a2a2a;border:1px solid var(--line)}
+.boardcol{display:grid;grid-template-columns:20px minmax(0,1fr);gap:17px;width:100%}
+.evalbar{position:relative;margin-block:-7px;border-radius:4px;overflow:hidden;background:#2a2a2a;border:1px solid var(--line)}
 .evalbar .w{position:absolute;left:0;right:0;bottom:0;background:#f3f1ea;transition:height .35s}
 .evalbar.flip .w{bottom:auto;top:0}
 #board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));container-type:inline-size;border-radius:6px;overflow:hidden;box-shadow:0 0 0 6px #5b3a22,0 0 0 7px #3b2414;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -53,7 +53,7 @@ button:disabled{opacity:.45;cursor:default}
 .sheet .n{color:var(--mute)}
 .sheet .cur{background:var(--last);border-radius:3px;padding:0 3px;margin:0 -3px}
 .empty{grid-column:1/-1;color:var(--mute);font-family:"Instrument Sans",sans-serif}
-.note{font-size:13px;color:var(--mute);margin:0}
+.note{flex-basis:100%;font-size:12px;line-height:1.5;color:var(--mute);margin:0}
 .dots::after{content:"";animation:dots 1.2s steps(4) infinite}
 @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 .mv{position:absolute;z-index:6;display:flex;align-items:center;justify-content:center;pointer-events:none;will-change:transform}
@@ -70,7 +70,7 @@ footer small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.evalbar .w{transition:none}.dots::after{animation:none;content:"..."}}
 @media(max-width:720px),(orientation:portrait) and (max-width:1024px){.game{grid-template-columns:minmax(0,1fr)}.boardcol{max-width:640px;margin:0 auto}.panel{max-width:640px;width:100%;margin:0 auto}}
 @media(max-height:520px) and (min-width:721px){.wrap{padding-block:10px}header{margin-bottom:8px}h1{font-size:24px}.sub{display:none}:root{--S:max(240px,calc(100svh - 86px))}.panel{padding:12px;gap:10px}.status{min-height:0;font-size:17px}button{min-height:38px;padding:8px 10px}.sheet{max-height:22svh}}
-@media(max-width:480px){.boardcol{grid-template-columns:10px minmax(0,1fr);gap:8px}.co{font-size:9px}.enum{display:none}.status{font-size:18px}}
+@media(max-width:480px){.boardcol{grid-template-columns:12px minmax(0,1fr);gap:15px}.co{font-size:9px}.enum{display:none}.status{font-size:18px}}
 </style>
 </head>
 <body>
@@ -97,13 +97,13 @@ footer small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
         <div class="wp"><span>White <b id="wpw">50%</b></span><span>Eval <b id="evalcp">0.0</b></span><span><b id="wpb">50%</b> Black</span></div>
       </div>
       <div class="sheet" id="sheet"></div>
-      <p class="note">Pawn sees only the current position, never the game history, and always promotes to a queen. It runs entirely in your browser. Model by Deven Joshi (MIT). Pieces by Colin M.L. Burnett (GPLv2+).</p>
     </aside>
   </div>
   <footer>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gh" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></symbol></svg>
     <a href="https://github.com/d3xvn/pawn"><svg aria-hidden="true"><use href="#gh"/></svg><span>d3xvn/pawn<small>Original model and training code</small></span></a>
     <a href="https://github.com/alumbo/pawn-web"><svg aria-hidden="true"><use href="#gh"/></svg><span>alumbo/pawn-web<small>This browser version</small></span></a>
+    <p class="note">Pawn sees only the current position, never the game history, and always promotes to a queen. It runs entirely in your browser. Model by Deven Joshi (MIT). Pieces by Colin M.L. Burnett (GPLv2+).</p>
   </footer>
 </div>
 
