@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7ece6,#141a16);--panel:light-dark(#ffffff,#1d2520);--ink:light-dark(#18201b,#e9ede8);--mute:light-dark(#5b665e,#97a39a);--line:light-dark(#cfd8d0,#2e3a32);--lt:#ecd9b6;--dk:#a8744a;--brass:#e0b43a;--last:rgba(224,180,58,.42);--accent:light-dark(#1f6b45,#5fc48d)}
+:root{color-scheme:light dark;--bg:light-dark(#e7ece6,#141a16);--panel:light-dark(#ffffff,#1d2520);--ink:light-dark(#18201b,#e9ede8);--mute:light-dark(#5b665e,#97a39a);--line:light-dark(#cfd8d0,#2e3a32);--lt:#eeeed2;--dk:#769656;--brass:#e0b43a;--last:rgba(255,213,0,.45);--accent:light-dark(#1f6b45,#5fc48d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -23,12 +23,12 @@ h1{font-size:clamp(30px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 .evalbar{position:relative;margin-block:-7px;border-radius:4px;overflow:hidden;background:#2a2a2a;border:1px solid var(--line)}
 .evalbar .w{position:absolute;left:0;right:0;bottom:0;background:#f3f1ea;transition:height .35s}
 .evalbar.flip .w{bottom:auto;top:0}
-#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));container-type:inline-size;border-radius:6px;overflow:hidden;box-shadow:0 0 0 6px #5b3a22,0 0 0 7px #3b2414;touch-action:none;user-select:none;-webkit-user-select:none}
+#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));container-type:inline-size;border-radius:6px;overflow:hidden;box-shadow:0 0 0 6px #4b5f3c,0 0 0 7px #34422a;touch-action:none;user-select:none;-webkit-user-select:none}
 .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
 .sq.last::before,.sq.sel::before,.sq.chk::before{content:"";position:absolute;inset:0}
 .sq.last::before{background:var(--last)}
-.sq.sel::before{background:rgba(224,180,58,.7)}
+.sq.sel::before{background:#f6f669;opacity:.8}
 .sq.chk::before{background:radial-gradient(circle,rgba(220,40,30,.95) 0%,rgba(220,40,30,0) 72%)}
 .sq.tg::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,30,20,.28);z-index:3;pointer-events:none}
 .sq.tg.occ::after{width:92%;height:92%;background:none;border:max(4px,.6vmin) solid rgba(20,30,20,.28)}
@@ -482,7 +482,7 @@ function drawArrow() {
   const [x1, y1] = xy(b.from), [x2, y2] = xy(b.to), len = Math.hypot(x2 - x1, y2 - y1);
   const ux = (x2 - x1) / len, uy = (y2 - y1) / len, hx = x2 - ux * 0.38, hy = y2 - uy * 0.38;
   const px = -uy, py = ux, w = 0.24;
-  const svg = `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><g fill="rgba(31,107,69,.82)" stroke="rgba(31,107,69,.82)">
+  const svg = `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><g fill="rgba(255,150,30,.85)" stroke="rgba(255,150,30,.85)">
     <line x1="${x1 + ux * 0.18}" y1="${y1 + uy * 0.18}" x2="${hx}" y2="${hy}" stroke-width="0.17" stroke-linecap="round"/>
     <polygon stroke="none" points="${x2 - ux * 0.1},${y2 - uy * 0.1} ${hx + px * w},${hy + py * w} ${hx - px * w},${hy - py * w}"/></g></svg>`;
   $("board").insertAdjacentHTML("beforeend", svg);
