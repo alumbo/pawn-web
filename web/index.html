@@ -215,6 +215,7 @@ body.theater .widebtn .col{display:block}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.browser.min.js"></script>
 <script src="pawn-model.js"></script>
 <script>
 {
@@ -354,6 +355,7 @@ function render() {
   en.textContent = fin ? (fin === "\u00bd-\u00bd" ? "\u00bd" : fin === "1-0" ? "1-0" : "0-1") : mag;
   en.className = "enum " + (whiteAhead ? "on-w" : "on-b") + ((whiteAhead !== flipped) ? " at-bottom" : " at-top");
   const out = outcome();
+  if (!review && pawn && game.in_checkmate() && game.turn() !== me) celebrate(); else if (!game.in_checkmate()) celebrated = false;
   $("status").innerHTML = !pawn ? $("status").innerHTML
     : review ? reviewStatus(out)
     : out ? out
@@ -377,6 +379,21 @@ function render() {
   $("bw").classList.toggle("pri", me === "w"); $("bb").classList.toggle("pri", me === "b");
   $("bw").setAttribute("aria-pressed", me === "w"); $("bb").setAttribute("aria-pressed", me === "b");
   renderHandicap();
+}
+
+// Confetti when you checkmate Pawn, once per win, in the page's colours.
+let celebrated = false;
+function celebrate() {
+  if (celebrated || typeof window.confetti !== "function") return;
+  celebrated = true;
+  try {
+  const colors = ["#5b8eee", "#ffd340", "#3cdf98", "#111111", "#fcf5dd"], base = {colors, disableForReducedMotion: true, zIndex: 60};
+  window.confetti({...base, particleCount: 140, spread: 90, startVelocity: 45, origin: {y: 0.6}});
+  setTimeout(() => {
+    window.confetti({...base, particleCount: 70, angle: 60, spread: 60, origin: {x: 0, y: 0.75}});
+    window.confetti({...base, particleCount: 70, angle: 120, spread: 60, origin: {x: 1, y: 0.75}});
+  }, 250);
+  } catch (e) {}
 }
 
 function findKing(color) {
