@@ -127,7 +127,8 @@ python3 -m http.server 8000   # http://localhost:8000/web/
 
 ![Playing Pawn in the browser](assets/web-demo.png)
 
-Play as White or Black (click or drag), take back, flip, or widen the board (`T`). You can also
+Play as White or Black (click or drag), take back, flip, or widen the board (`T`). Beginners
+can give Pawn a handicap by removing some of its pieces (classic odds games). You can also
 import a PGN (paste it, pick a file or drop it on the page) and step through the game: each
 position shows Pawn's eval, an arrow for the move Pawn would play and whether the game followed
 it, plus an eval graph over the whole game, and you can continue against Pawn from any position.
