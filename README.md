@@ -116,7 +116,9 @@ data prep, `stockfish` and `zstd` (`brew install stockfish zstd`).
 uv run demo.py            # http://localhost:8000
 ```
 
-**Play in the browser without MLX** at **[play-pawn.com](https://play-pawn.com)**
+**Play in the browser without MLX:** Deven Joshi's official demo is at
+[d3xvn.com/pawn](https://d3xvn.com/pawn). This fork adds a self-hostable client with game review,
+handicaps and an eval score, live at **[play-pawn.com](https://play-pawn.com)**
 (any OS, including Intel Macs, or a phone).
 
 ![Playing Pawn in the browser](assets/web-demo.png)
