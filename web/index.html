@@ -246,7 +246,8 @@ function render() {
     const row = flipped ? 7 - Math.floor(i / 8) : Math.floor(i / 8), col = flipped ? 7 - (i % 8) : i % 8;
     const name = "abcdefgh"[col] + (8 - row), p = b[row][col];
     const cls = ["sq", (row + col) % 2 ? "d" : "l"];
-    if (last && (name === last.from || name === last.to)) cls.push("last");
+    // While Pawn is about to reply, mark only where your piece landed; Pawn's own move shows both squares.
+    if (last && (name === last.to || (!busy && name === last.from))) cls.push("last");
     if (name === sel) cls.push("sel");
     if (name === checkSq) cls.push("chk");
     if (targets.includes(name)) cls.push("tg", p ? "occ" : "");
