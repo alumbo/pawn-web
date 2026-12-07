@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play Pawn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7ece6,#141a16);--panel:light-dark(#ffffff,#1d2520);--ink:light-dark(#18201b,#e9ede8);--mute:light-dark(#5b665e,#97a39a);--line:light-dark(#cfd8d0,#2e3a32);--lt:#ecd9b6;--dk:#a8744a;--brass:#e0b43a;--last:rgba(224,180,58,.42);--accent:light-dark(#1f6b45,#5fc48d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:clamp(16px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:16px}
+h1{font-size:clamp(30px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mute);margin:0}
+.game{display:grid;grid-template-columns:minmax(0,max-content) minmax(260px,340px);gap:clamp(16px,3vw,32px);align-items:start;justify-content:center}
+.boardcol{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;width:min(100%,max(320px,calc(100svh - 150px)),680px);width:min(680px,max(320px,calc(100svh - 150px)))}
+.evalbar{position:relative;border-radius:4px;overflow:hidden;background:#2a2a2a;border:1px solid var(--line)}
+.evalbar .w{position:absolute;left:0;right:0;bottom:0;background:#f3f1ea;transition:height .35s}
+.evalbar.flip .w{bottom:auto;top:0}
+#board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));container-type:inline-size;border-radius:6px;overflow:hidden;box-shadow:0 0 0 6px #5b3a22,0 0 0 7px #3b2414;touch-action:none;user-select:none;-webkit-user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
+.sq.last::before,.sq.sel::before,.sq.chk::before{content:"";position:absolute;inset:0}
+.sq.last::before{background:var(--last)}
+.sq.sel::before{background:rgba(224,180,58,.7)}
+.sq.chk::before{background:radial-gradient(circle,rgba(220,40,30,.95) 0%,rgba(220,40,30,0) 72%)}
+.sq.tg::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,30,20,.28);z-index:3;pointer-events:none}
+.sq.tg.occ::after{width:92%;height:92%;background:none;border:max(4px,.6vmin) solid rgba(20,30,20,.28)}
+.pc{position:relative;z-index:2;width:92%;height:92%;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 1.5px rgba(0,0,0,.22))}
+.co{position:absolute;font:600 11px/1 "Instrument Sans",sans-serif;z-index:1;pointer-events:none}
+.co.f{right:3px;bottom:3px}.co.r{left:3px;top:3px}
+.sq.l .co{color:var(--dk)}.sq.d .co{color:var(--lt)}
+.drag{position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-55%) scale(1.12)}
+#load{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:rgba(20,26,22,.55);color:#fff;font-weight:600;text-align:center;padding:16px}
+#load[hidden]{display:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.status{font-size:20px;font-weight:700;line-height:1.25;min-height:50px}
+.status small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px/1 "Instrument Sans",sans-serif;padding:12px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button.pri{background:var(--accent);border-color:var(--accent);color:light-dark(#fff,#0e1a13)}
+button:disabled{opacity:.45;cursor:default}
+.wp{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.wp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.sheet{font:500 14px/1.7 "JetBrains Mono",ui-monospace,monospace;max-height:min(300px,34svh);overflow-y:auto;border-top:1px solid var(--line);padding-top:10px;display:grid;grid-template-columns:3ch 1fr 1fr;column-gap:10px}
+.sheet .n{color:var(--mute)}
+.sheet .cur{background:var(--last);border-radius:3px;padding:0 3px;margin:0 -3px}
+.empty{grid-column:1/-1;color:var(--mute);font-family:"Instrument Sans",sans-serif}
+.note{font-size:13px;color:var(--mute);margin:0}
+.dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.mv{position:absolute;z-index:6;display:flex;align-items:center;justify-content:center;pointer-events:none;will-change:transform}
+.mv>div{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+@media(prefers-reduced-motion:reduce){.evalbar .w{transition:none}.dots::after{animation:none;content:"..."}}
+@media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.boardcol{width:100%;max-width:640px;margin:0 auto}.panel{max-width:640px;width:100%;margin:0 auto}}
+@media(max-width:480px){.boardcol{grid-template-columns:10px minmax(0,1fr);gap:8px}.co{font-size:9px}.status{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Play Pawn</h1>
+    <p class="sub">A 0.94M-parameter chess transformer. One forward pass per move, no search.</p>
+  </header>
+  <div class="game">
+    <div class="boardcol">
+      <div class="evalbar" id="evalbar" title="Pawn's estimate of White's win probability"><div class="w" id="evalw" style="height:50%"></div></div>
+      <div id="board"><div id="load">Loading Pawn<br>0 KB</div></div>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mblur" x="-60%" y="-20%" width="220%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur id="mblurx" stdDeviation="0 0"/></filter></svg>
+    </div>
+    <aside class="panel">
+      <div class="status" id="status">Loading the model<small>About 2 MB, once.</small></div>
+      <div class="btns">
+        <button class="pri" id="bw">New game as White</button>
+        <button id="bb">New game as Black</button>
+        <button id="undo">Take back</button>
+        <button id="flip" aria-label="Flip board">Flip</button>
+      </div>
+      <div>
+        <div class="wp"><span>White <b id="wpw">50%</b></span><span>Pawn's estimate</span><span><b id="wpb">50%</b> Black</span></div>
+      </div>
+      <div class="sheet" id="sheet"></div>
+      <p class="note">Pawn sees only the current position, never the game history, and always promotes to a queen. It runs entirely in your browser. Model by Deven Joshi (MIT), from github.com/d3xvn/pawn. Pieces by Colin M.L. Burnett (GPLv2+).</p>
+    </aside>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="pawn-model.js"></script>
+<script>
+{
+const CFG = {"dim": 96, "layers": 8, "heads": 4, "mlp_mult": 2.0, "gab": true, "gab_pool": 4, "gab_hidden": 32, "gab_templates": 16, "policy_dim": 32, "value_dim": 8};
+const PIECES = {"wK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMTEuNjNWNk0yMCA4aDUiLz48cGF0aCBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMHoiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiLz48L2c+PC9zdmc+", "wQ": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBkPSJNOCAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDBtMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTQxIDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgME0xNiA4LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwTTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwIi8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTR6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik05IDI2YzAgMiAxLjUgMiAyLjUgNCAxIDEuNSAxIDEgLjUgMy41LTEuNSAxLTEuNSAyLjUtMS41IDIuNS0xLjUgMS41LjUgMi41LjUgMi41IDYuNSAxIDE2LjUgMSAyMyAwIDAgMCAxLjUtMSAwLTIuNSAwIDAgLjUtMS41LTEtMi41LS41LTIuNS0uNS0yIC41LTMuNSAxLTIgMi41LTIgMi41LTQtOC41LTEuNS0xOC41LTEuNS0yNyAweiIvPjxwYXRoIGZpbGw9Im5vbmUiIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIvPjwvZz48L3N2Zz4=", "wR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9IiNmZmYiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMzloMjd2LTNIOXptMy0zdi00aDIxdjR6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIvPjxwYXRoIGQ9Im0zNCAxNC0zIDNIMTRsLTMtMyIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMzEgMTd2MTIuNUgxNFYxNyIvPjxwYXRoIGQ9Im0zMSAyOS41IDEuNSAyLjVoLTIwbDEuNS0yLjUiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTEgMTRoMjMiLz48L2c+PC9zdmc+", "wB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjZmZmIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy4zOS0uOTcgMTAuMTEuNDMgMTMuNS0yIDMuMzkgMi40MyAxMC4xMSAxLjAzIDEzLjUgMiAwIDAgMS42NS41NCAzIDItLjY4Ljk3LTEuNjUuOTktMyAuNS0zLjM5LS45Ny0xMC4xMS40Ni0xMy41LTEtMy4zOSAxLjQ2LTEwLjExLjAzLTEzLjUgMS0xLjM1LjQ5LTIuMzIuNDctMy0uNSAxLjM1LTEuOTQgMy0yIDMtMnoiLz48cGF0aCBkPSJNMTUgMzJjMi41IDIuNSAxMi41IDIuNSAxNSAwIC41LTEuNSAwLTIgMC0yIDAtMi41LTIuNS00LTIuNS00IDUuNS0xLjUgNi0xMS41LTUtMTUuNS0xMSA0LTEwLjUgMTQtNSAxNS41IDAgMC0yLjUgMS41LTIuNSA0IDAgMC0uNS41IDAgMnoiLz48cGF0aCBkPSJNMjUgOGEyLjUgMi41IDAgMSAxLTUgMCAyLjUgMi41IDAgMSAxIDUgMHoiLz48L2c+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTE3LjUgMjZoMTBNMTUgMzBoMTVtLTcuNS0xNC41djVNMjAgMThoNSIvPjwvZz48L3N2Zz4=", "wN": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0Mi0uOTQgMS40MS0zLjA0IDAtMy0xIDAgLjE5IDEuMjMtMSAyLTEgMC00LjAwMyAxLTQtNCAwLTIgNi0xMiA2LTEyczEuODktMS45IDItMy41Yy0uNzMtLjk5NC0uNS0yLS41LTMgMS0xIDMgMi41IDMgMi41aDJzLjc4LTEuOTkyIDIuNS0zYzEgMCAxIDMgMSAzIi8+PHBhdGggZmlsbD0iIzAwMCIgZD0iTTkuNSAyNS41YS41LjUgMCAxIDEtMSAwIC41LjUgMCAxIDEgMSAwbTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjUiLz48L2c+PC9zdmc+", "wP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxwYXRoIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiLz48L3N2Zz4=", "bK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgdmlld0JveD0iMCAwIDQ1IDQ1Ij48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgZD0iTTIyLjUgMTEuNlY2Ii8+PHBhdGggZmlsbD0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0yMi41IDI1czQuNS03LjUgMy0xMC41YzAgMC0xLTIuNS0zLTIuNXMtMyAyLjUtMyAyLjVjLTEuNSAzIDMgMTAuNSAzIDEwLjUiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMTEuNSAzN2EyMi4zIDIyLjMgMCAwIDAgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMHoiLz48cGF0aCBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMjAgOGg1Ii8+PHBhdGggc3Ryb2tlPSIjZWNlY2VjIiBkPSJNMzIgMjkuNXM4LjUtNCA2LTkuN0MzNC4xIDE0IDI1IDE4IDIyLjUgMjQuNnYyLjEtMi4xQzIwIDE4IDkuOSAxNCA3IDE5LjljLTIuNSA1LjYgNC44IDkgNC44IDkiLz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIGQ9Ik0xMS41IDMwYzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMCIvPjwvZz48L3N2Zz4=", "bQ": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBzdHJva2U9Im5vbmUiPjxjaXJjbGUgY3g9IjYiIGN5PSIxMiIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjE0IiBjeT0iOSIgcj0iMi43NSIvPjxjaXJjbGUgY3g9IjIyLjUiIGN5PSI4IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMzEiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMzkiIGN5PSIxMiIgcj0iMi43NSIvPjwvZz48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMjZjOC41LTEuNSAyMS0xLjUgMjcgMGwyLjUtMTIuNUwzMSAyNWwtLjMtMTQuMS01LjIgMTMuNi0zLTE0LjUtMyAxNC41LTUuMi0xMy42TDE0IDI1IDYuNSAxMy41eiIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VjZWNlYyIgZD0iTTExIDI5YTM1IDM1IDEgMCAxIDIzIDBtLTIxLjUgMi41aDIwbS0yMSAzYTM1IDM1IDEgMCAwIDIyIDBtLTIzIDNhMzUgMzUgMSAwIDAgMjQgMCIvPjwvZz48L3N2Zz4=", "bR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBzdHJva2UtbGluZWNhcD0iYnV0dCIgZD0iTTkgMzloMjd2LTNIOXptMy41LTcgMS41LTIuNWgxN2wxLjUgMi41em0tLjUgNHYtNGgyMXY0eiIvPjxwYXRoIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIiBkPSJNMTQgMjkuNXYtMTNoMTd2MTN6Ii8+PHBhdGggc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIGQ9Ik0xNCAxNi41IDExIDE0aDIzbC0zIDIuNXpNMTEgMTRWOWg0djJoNVY5aDV2Mmg1VjloNHY1eiIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VjZWNlYyIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMTIgMzUuNWgyMW0tMjAtNGgxOW0tMTgtMmgxN20tMTctMTNoMTdNMTEgMTRoMjMiLz48L2c+PC9zdmc+", "bB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48ZyBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCI+PHBhdGggZD0iTTkgMzZjMy40LTEgMTAuMS40IDEzLjUtMiAzLjQgMi40IDEwLjEgMSAxMy41IDIgMCAwIDEuNi41IDMgMi0uNyAxLTEuNiAxLTMgLjUtMy40LTEtMTAuMS41LTEzLjUtMS0zLjQgMS41LTEwLjEgMC0xMy41IDEtMS40LjUtMi4zLjUtMy0uNSAxLjQtMiAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIGQ9Ik0xNy41IDI2aDEwTTE1IDMwaDE1bS03LjUtMTQuNXY1TTIwIDE4aDUiLz48L2c+PC9zdmc+", "bN": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxnIGZpbGw9Im5vbmUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMS41Ij48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjIgMTBjMTAuNSAxIDE2LjUgOCAxNiAyOUgxNWMwLTkgMTAtNi41IDgtMjEiLz48cGF0aCBmaWxsPSIjMDAwIiBkPSJNMjQgMThjLjM4IDIuOTEtNS41NSA3LjM3LTggOS0zIDItMi44MiA0LjM0LTUgNC0xLjA0LS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQgMS00LTQgMC0yIDYtMTIgNi0xMnMxLjg5LTEuOSAyLTMuNWMtLjczLTEtLjUtMi0uNS0zIDEtMSAzIDIuNSAzIDIuNWgycy43OC0yIDIuNS0zYzEgMCAxIDMgMSAzIi8+PHBhdGggZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSIjZWNlY2VjIiBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDBtNS40My05Ljc1YS41IDEuNSAzMCAxIDEtLjg2LS41LjUgMS41IDMwIDEgMSAuODYuNSIvPjxwYXRoIGZpbGw9IiNlY2VjZWMiIHN0cm9rZT0ibm9uZSIgZD0ibTI0LjU1IDEwLjQtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNHMtNS43OS02LjY0LTkuMTktNy4xNnoiLz48L2c+PC9zdmc+", "bP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHN0eWxlPSJjb2xvci1zY2hlbWU6bGlnaHQgb25seSIgd2lkdGg9IjQ1IiBoZWlnaHQ9IjQ1IiB2aWV3Qm94PSIwIDAgNDUgNDUiPjxwYXRoIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTIyLjUgOWE0IDQgMCAwIDAtMy4yMiA2LjM4IDYuNDggNi40OCAwIDAgMC0uODcgMTAuNjVjLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3YTYuNDYgNi40NiAwIDAgMC0uODctMTAuNjVBNC4wMSA0LjAxIDAgMCAwIDIyLjUgOXoiLz48L3N2Zz4="};
+const pimg = (p) => PIECES[p.color + p.type.toUpperCase()];
+const $ = (id) => document.getElementById(id);
+const game = new Chess();
+let pawn = null, me = "w", flipped = false, sel = null, busy = false, wpWhite = 0.5, dragging = null;
+const posKey = (fen) => fen.split(" ").slice(0, 4).join(" ");
+
+function keysSoFar() {
+  const g = new Chess(), keys = [posKey(g.fen())];
+  for (const m of game.history({verbose: true})) { g.move(m); keys.push(posKey(g.fen())); }
+  return keys;
+}
+
+function pawnMove() {
+  const fen = game.fen(), r = pawn.evaluate(fen);
+  let legal = game.moves({verbose: true}).filter(m => !m.promotion || m.promotion === "q");
+  if (r.value > 0.6) {
+    const keys = new Set(keysSoFar());
+    const fresh = legal.filter(m => { game.move(m); const k = posKey(game.fen()); game.undo(); return !keys.has(k); });
+    if (fresh.length) legal = fresh;
+  }
+  let best = legal[0], bs = -Infinity;
+  for (const m of legal) {
+    const s = r.policy[pawn.uciToIdx(m.from + m.to, r.flip)];
+    if (s > bs) { bs = s; best = m; }
+  }
+  game.move({from: best.from, to: best.to, promotion: "q"});
+  pendingAnim = {from: best.from, to: best.to};
+}
+
+function updateEval() {
+  if (!pawn) return;
+  const r = pawn.evaluate(game.fen());
+  wpWhite = game.turn() === "w" ? r.value : 1 - r.value;
+  if (game.in_checkmate()) wpWhite = game.turn() === "w" ? 0 : 1;
+  else if (game.game_over()) wpWhite = 0.5;
+}
+
+function outcome() {
+  if (game.in_checkmate()) return (game.turn() === me ? "Pawn wins" : "You win") + "<small>Checkmate.</small>";
+  if (game.in_stalemate()) return "Draw<small>Stalemate.</small>";
+  if (game.in_threefold_repetition()) return "Draw<small>Threefold repetition.</small>";
+  if (game.insufficient_material()) return "Draw<small>Insufficient material.</small>";
+  if (game.in_draw()) return "Draw<small>Fifty-move rule.</small>";
+  return null;
+}
+
+function render() {
+  const el = $("board"), b = game.board(), hist = game.history({verbose: true}), last = hist[hist.length - 1];
+  const checkSq = game.in_check() ? findKing(game.turn()) : null;
+  const targets = sel ? game.moves({square: sel, verbose: true}).map(m => m.to) : [];
+  let html = "";
+  for (let i = 0; i < 64; i++) {
+    const row = flipped ? 7 - Math.floor(i / 8) : Math.floor(i / 8), col = flipped ? 7 - (i % 8) : i % 8;
+    const name = "abcdefgh"[col] + (8 - row), p = b[row][col];
+    const cls = ["sq", (row + col) % 2 ? "d" : "l"];
+    if (last && (name === last.from || name === last.to)) cls.push("last");
+    if (name === sel) cls.push("sel");
+    if (name === checkSq) cls.push("chk");
+    if (targets.includes(name)) cls.push("tg", p ? "occ" : "");
+    let inner = p && !(dragging && dragging.from === name) ? `<img class="pc" src="${pimg(p)}" alt="" draggable="false">` : "";
+    if (i % 8 === 0) inner += `<span class="co r">${8 - row}</span>`;
+    if (i >= 56) inner += `<span class="co f">${"abcdefgh"[col]}</span>`;
+    html += `<div class="${cls.join(" ")}" data-sq="${name}">${inner}</div>`;
+  }
+  const load = $("load");
+  el.innerHTML = html;
+  if (pendingAnim) { const a = pendingAnim; pendingAnim = null; runAnim(a); }
+  if (!pawn) el.appendChild(load);
+  $("evalw").style.height = (wpWhite * 100).toFixed(1) + "%";
+  $("evalbar").classList.toggle("flip", flipped);
+  $("wpw").textContent = Math.round(wpWhite * 100) + "%";
+  $("wpb").textContent = (100 - Math.round(wpWhite * 100)) + "%";
+  const out = outcome();
+  $("status").innerHTML = !pawn ? $("status").innerHTML
+    : out ? out
+    : busy ? `<span class="dots">Pawn is thinking</span><small>One forward pass.</small>`
+    : game.turn() === me ? `Your move<small>You play ${me === "w" ? "White" : "Black"}${game.in_check() ? ", and you are in check" : ""}.</small>`
+    : "Pawn to move";
+  const s = hist.map(m => m.san);
+  let sh = "";
+  for (let i = 0; i < s.length; i += 2) {
+    const c1 = i === s.length - 1 ? "cur" : "", c2 = i + 1 === s.length - 1 ? "cur" : "";
+    sh += `<span class="n">${i / 2 + 1}.</span><span><span class="${c1}">${s[i]}</span></span><span><span class="${c2}">${s[i + 1] || ""}</span></span>`;
+  }
+  $("sheet").innerHTML = sh || `<div class="empty">${me === "w" ? "You have White. Make the first move." : "Pawn opens."}</div>`;
+  $("sheet").scrollTop = 1e6;
+  $("undo").disabled = busy || !pawn || hist.length === 0;
+}
+
+function findKing(color) {
+  const b = game.board();
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c];
+    if (p && p.type === "k" && p.color === color) return "abcdefgh"[c] + (8 - r);
+  }
+}
+
+function afterHumanMove() {
+  sel = null;
+  if (game.game_over()) { updateEval(); render(); return; }
+  busy = true; render();
+  setTimeout(() => {
+    updateEval(); pawnMove(); busy = false; updateEval(); render();
+  }, ANIM_MS + 40);
+}
+
+// Slide the moved piece from its origin, blurred along the direction of travel.
+// The blur is a horizontal Gaussian applied inside a box rotated to the move's angle;
+// the piece inside is counter-rotated so it stays upright.
+const ANIM_MS = 180;
+let pendingAnim = null, animRaf = 0;
+const reduceMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+function runAnim({from, to}) {
+  if (reduceMotion()) return;
+  const board = $("board"), fe = board.querySelector(`[data-sq="${from}"]`), te = board.querySelector(`[data-sq="${to}"]`);
+  const img = te && te.querySelector("img.pc");
+  if (!fe || !img) return;
+  cancelAnimationFrame(animRaf);
+  board.querySelectorAll(".mv").forEach(n => n.remove());
+  const cell = te.offsetWidth, dx = te.offsetLeft - fe.offsetLeft, dy = te.offsetTop - fe.offsetTop;
+  const dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+  const box = document.createElement("div"), inner = document.createElement("div"), clone = img.cloneNode();
+  box.className = "mv";
+  box.style.width = box.style.height = cell + "px";
+  box.style.left = te.offsetLeft + "px"; box.style.top = te.offsetTop + "px";
+  box.style.filter = "url(#mblur)";
+  inner.style.transform = `rotate(${-ang}deg)`;
+  inner.appendChild(clone); box.appendChild(inner); board.appendChild(box);
+  img.style.visibility = "hidden";
+  const blur = $("mblurx"), peak = Math.min(4.5, 1 + dist / cell * 0.8), t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / ANIM_MS), e = 1 - (1 - p) ** 3, left = 1 - e;
+    box.style.transform = `translate(${-dx * left}px,${-dy * left}px) rotate(${ang}deg)`;
+    blur.setAttribute("stdDeviation", `${(peak * Math.sin(Math.PI * Math.min(1, p * 1.15))).toFixed(2)} 0`);
+    if (p < 1) animRaf = requestAnimationFrame(step);
+    else { box.remove(); img.style.visibility = ""; blur.setAttribute("stdDeviation", "0 0"); }
+  };
+  animRaf = requestAnimationFrame(step);
+}
+
+function tryMove(from, to, animate = true) {
+  if (busy || !pawn || game.game_over() || game.turn() !== me) return false;
+  const ok = game.moves({square: from, verbose: true}).some(m => m.to === to);
+  if (!ok) return false;
+  game.move({from, to, promotion: "q"});
+  if (animate) pendingAnim = {from, to};
+  afterHumanMove();
+  return true;
+}
+
+function ownPiece(sq) {
+  const p = game.get(sq);
+  return p && p.color === me && game.turn() === me && !busy && !game.game_over();
+}
+
+const sqAt = (x, y) => { const t = document.elementFromPoint(x, y); const s = t && t.closest && t.closest(".sq"); return s ? s.dataset.sq : null; };
+
+$("board").addEventListener("pointerdown", (e) => {
+  const sq = sqAt(e.clientX, e.clientY);
+  if (!sq || !pawn) return;
+  if (sel && sel !== sq && tryMove(sel, sq)) return;
+  if (ownPiece(sq)) {
+    const p = game.get(sq);
+    sel = sq;
+    const ghost = document.createElement("img");
+    ghost.className = "pc drag"; ghost.src = pimg(p); ghost.alt = "";
+    ghost.style.width = ghost.style.height = ($("board").clientWidth / 8 * 1.05) + "px";
+    ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+    dragging = {from: sq, ghost, moved: false, x: e.clientX, y: e.clientY};
+    render();
+    document.body.appendChild(ghost);
+  } else { sel = null; render(); }
+});
+window.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  if (Math.hypot(e.clientX - dragging.x, e.clientY - dragging.y) > 4) dragging.moved = true;
+  dragging.ghost.style.left = e.clientX + "px"; dragging.ghost.style.top = e.clientY + "px";
+});
+window.addEventListener("pointerup", (e) => {
+  if (!dragging) return;
+  const d = dragging; dragging = null; d.ghost.remove();
+  const to = sqAt(e.clientX, e.clientY);
+  if (to && to !== d.from && tryMove(d.from, to, !d.moved)) return;
+  if (d.moved) sel = null;
+  render();
+});
+window.addEventListener("pointercancel", () => { if (dragging) { dragging.ghost.remove(); dragging = null; render(); } });
+
+function newGame(color) {
+  game.reset(); me = color; flipped = color === "b"; sel = null; wpWhite = 0.5;
+  updateEval();
+  if (color === "b") { busy = true; render(); setTimeout(() => { pawnMove(); busy = false; updateEval(); render(); }, 60); }
+  else render();
+}
+$("bw").onclick = () => newGame("w");
+$("bb").onclick = () => newGame("b");
+$("flip").onclick = () => { flipped = !flipped; render(); };
+$("undo").onclick = () => {
+  if (busy) return;
+  game.undo();
+  if (game.turn() !== me) game.undo();
+  if (game.history().length === 0 && me === "b") { newGame("b"); return; }
+  sel = null; updateEval(); render();
+};
+
+
+async function boot(saved) {
+  render();
+  try {
+    const res = await fetch("../weights/pawn-1m.safetensors");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const reader = res.body.getReader(), chunks = [];
+    let got = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      chunks.push(value); got += value.length;
+      $("load").innerHTML = `Loading Pawn<br>${Math.round(got / 1024)} KB of about 1,950 KB`;
+    }
+    const buf = new Uint8Array(got); let o = 0;
+    for (const c of chunks) { buf.set(c, o); o += c.length; }
+    pawn = createPawn(buf.buffer, CFG);
+  } catch (err) {
+    $("load").textContent = "Could not load the model: " + err.message;
+    $("status").innerHTML = "Model failed to load<small>Reload the page to try again.</small>";
+    return;
+  }
+  $("load").hidden = true;
+  if (saved && Array.isArray(saved.moves) && saved.moves.length) {
+    me = saved.me === "b" ? "b" : "w"; flipped = !!saved.flipped;
+    for (const m of saved.moves) if (!game.move(m)) break;
+    updateEval();
+    if (!game.game_over() && game.turn() !== me) { busy = true; render(); setTimeout(() => { pawnMove(); busy = false; updateEval(); render(); }, 60); return; }
+    render();
+  } else newGame("w");
+}
+boot({});
+}
+</script>
+
+</body>
+</html>
