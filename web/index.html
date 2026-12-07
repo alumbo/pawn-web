@@ -347,7 +347,7 @@ function render() {
     : review ? reviewStatus(out)
     : out ? out
     : busy ? `<span class="dots">Pawn is thinking</span><small>One forward pass.</small>`
-    : game.turn() === me ? `Your move<small>You play ${me === "w" ? "White" : "Black"}${game.in_check() ? ", and you are in check" : ""}.${gameHc.length ? ` Pawn plays without ${handicapText(gameHc)}.` : ""}</small>`
+    : game.turn() === me ? `Your move<small>You play ${me === "w" ? "White" : "Black"}${game.in_check() ? ", and you are in check" : ""}.</small>`
     : "Pawn to move";
   const s = (review ? review.moves : hist).map(m => m.san), cur = review ? review.ply - 1 : s.length - 1;
   const cell = (i) => s[i] === undefined ? "<span></span>"
