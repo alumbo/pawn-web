@@ -118,10 +118,9 @@ footer a{font-weight:800;text-transform:uppercase;font-size:14px;letter-spacing:
 footer small{font-family:"Space Grotesk",sans-serif;font-stretch:100%;text-transform:none;letter-spacing:0;font-size:13px}
 .widebtn{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:8px}
 .widebtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2}
-body.theater .wrap{max-width:none}
 body.theater .game{grid-template-columns:minmax(0,1fr)}
-body.theater .boardcol{width:min(100%,calc(100svh - 40px));margin:0 auto}
-body.theater .panel{width:100%;max-width:min(100%,760px);margin:0 auto}
+body.theater .boardcol{width:100%}
+body.theater .panel{width:100%;max-width:none}
 @media(max-width:720px){.widebtn{display:none}}
 @media(prefers-reduced-motion:reduce){button,.filebtn{transition:none}}
 .hcp,.hcp:hover,.hcp:active{width:38px;min-height:0;height:52px;padding:2px 0 0;border:0;background:none;box-shadow:none;transform:none;display:flex;flex-direction:column;align-items:center;gap:0;cursor:pointer}
@@ -660,21 +659,20 @@ window.addEventListener("drop", async (e) => {
   if (!loadPgn(txt)) $("impbox").hidden = false;
 });
 new ResizeObserver(() => drawGraph()).observe($("graph"));
-// Wide board, like a video player's theater mode: the board takes the screen height and the panel moves below.
-function setWide(on, scroll = true) {
+// Wide board: the board takes the full page width and the panel moves below it.
+function setWide(on) {
   document.body.classList.toggle("theater", on);
   $("wide").setAttribute("aria-pressed", on);
   const lbl = on ? "Exit wide board" : "Wide board";
   $("widelbl").textContent = lbl; $("wide").setAttribute("aria-label", lbl); $("wide").title = lbl + " (T)";
   try { localStorage.setItem("pawn-wide", on ? "1" : "0"); } catch (e) {}
   drawGraph();
-  if (scroll) requestAnimationFrame(() => $("board").scrollIntoView({block: on ? "center" : "nearest"}));
 }
 $("wide").onclick = () => setWide(!document.body.classList.contains("theater"));
 document.addEventListener("keydown", (e) => {
   if ((e.key === "t" || e.key === "T") && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest("textarea,input,select")) setWide(!document.body.classList.contains("theater"));
 });
-try { if (localStorage.getItem("pawn-wide") === "1") setWide(true, false); } catch (e) {}
+try { if (localStorage.getItem("pawn-wide") === "1") setWide(true); } catch (e) {}
 document.querySelectorAll(".hcp").forEach(b => b.onclick = () => {
   if (busy) return;
   const k = b.dataset.k;
