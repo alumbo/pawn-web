@@ -118,7 +118,7 @@ uv run demo.py            # http://localhost:8000
 
 **Play in the browser without MLX** (any OS, including Intel Macs, or a phone):
 `web/` holds a plain JavaScript port of the model that runs entirely client-side from the same
-weights. There is a hosted copy at [alumbo.github.io/pawn-web](https://alumbo.github.io/pawn-web/),
+weights. There is a hosted copy at [play-pawn.com](https://play-pawn.com),
 or serve the repo root with any static server:
 
 ```bash
@@ -126,6 +126,11 @@ python3 -m http.server 8000   # http://localhost:8000/web/
 ```
 
 ![Playing Pawn in the browser](assets/web-demo.png)
+
+Play as White or Black (click or drag), take back, flip, or widen the board (`T`). You can also
+import a PGN (paste it, pick a file or drop it on the page) and step through the game: each
+position shows Pawn's eval, an arrow for the move Pawn would play and whether the game followed
+it, plus an eval graph over the whole game, and you can continue against Pawn from any position.
 
 The port matches the MLX model's move on about 98% of positions; every disagreement is a
 near-tie caused by MLX running the blocks in bfloat16. To re-check after changing the model
@@ -138,7 +143,8 @@ uv run web/parity.py
 The eval shown beside the board comes from the value head. Pawn predicts a win probability,
 not centipawns, but its value targets were built from Stockfish centipawns through Lichess's
 curve `wp = 1 / (1 + exp(-0.00368208 * cp))`, so the page inverts that curve to show a pawn
-score. Treat it as Pawn's opinion, not Stockfish's. Pieces are Maurizio Monge's Celtic set (MIT).
+score. Treat it as Pawn's opinion, not Stockfish's. Pieces are Colin M.L. Burnett's set (GPLv2+),
+as used by Lichess and Wikipedia.
 
 **Score puzzles:**
 
