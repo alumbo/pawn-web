@@ -116,10 +116,11 @@ data prep, `stockfish` and `zstd` (`brew install stockfish zstd`).
 uv run demo.py            # http://localhost:8000
 ```
 
-**Play in the browser without MLX** (any OS, including Intel Macs, or a phone):
-`web/` holds a plain JavaScript port of the model that runs entirely client-side from the same
-weights. There is a hosted copy at [play-pawn.com](https://play-pawn.com),
-or serve the repo root with any static server:
+**Self-hosted web client with game review** (any OS, including Intel Macs, or a phone):
+besides the official demo at [d3xvn.com/pawn](https://d3xvn.com/pawn), `web/` holds a plain
+JavaScript port of the model that runs entirely client-side from the same weights, so anyone can
+serve it or build on it. There is a hosted copy at [play-pawn.com](https://play-pawn.com), or
+serve the repo root with any static server:
 
 ```bash
 python3 -m http.server 8000   # http://localhost:8000/web/
