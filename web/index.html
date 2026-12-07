@@ -10,6 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#e7ece6,#141a16);--panel:light-dark(#ffffff,#1d2520);--ink:light-dark(#18201b,#e9ede8);--mute:light-dark(#5b665e,#97a39a);--line:light-dark(#cfd8d0,#2e3a32);--lt:#ecd9b6;--dk:#a8744a;--brass:#e0b43a;--last:rgba(224,180,58,.42);--accent:light-dark(#1f6b45,#5fc48d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
 .wrap{max-width:1180px;margin:0 auto;padding-block:clamp(16px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -67,6 +68,22 @@ footer small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .enum.at-bottom{bottom:5px}.enum.at-top{top:5px}
 .enum.on-w{color:#1b1712}.enum.on-b{color:#f3f1ea}
 #evalcp{font-variant-numeric:tabular-nums}
+.wide{grid-column:1/-1}
+.impbox,.review{display:flex;flex-direction:column;gap:10px}
+.impbox textarea{width:100%;min-height:120px;font:15px/1.45 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.impact{display:flex;flex-wrap:wrap;gap:8px}
+.filebtn{display:inline-flex;align-items:center;font:600 15px/1 "Instrument Sans",sans-serif;padding:12px 14px;min-height:44px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.filebtn:hover{border-color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.err{font-size:14px;color:light-dark(#b42318,#ff8a7a);margin:0}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nav button{font-size:20px}
+#graph{display:block;width:100%;height:56px;border-radius:6px;cursor:pointer;border:1px solid var(--line)}
+.sheet{position:relative}
+.sheet [data-ply]{cursor:pointer;border-radius:3px}
+.sheet [data-ply]:hover{background:color-mix(in srgb,var(--last) 50%,transparent)}
+.arrow{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+body.dropping .panel{outline:2px dashed var(--accent);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.evalbar .w{transition:none}.dots::after{animation:none;content:"..."}}
 @media(max-width:720px),(orientation:portrait) and (max-width:1024px){.game{grid-template-columns:minmax(0,1fr)}.boardcol{max-width:640px;margin:0 auto}.panel{max-width:640px;width:100%;margin:0 auto}}
 @media(max-height:520px) and (min-width:721px){.wrap{padding-block:10px}header{margin-bottom:8px}h1{font-size:24px}.sub{display:none}:root{--S:max(240px,calc(100svh - 86px))}.panel{padding:12px;gap:10px}.status{min-height:0;font-size:17px}button{min-height:38px;padding:8px 10px}.sheet{max-height:22svh}}
@@ -92,9 +109,30 @@ footer small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
         <button id="bb">Play as Black</button>
         <button id="undo">Take back</button>
         <button id="flip">Flip board</button>
+        <button class="wide" id="imp">Import a game (PGN)</button>
+      </div>
+      <div class="impbox" id="impbox" hidden>
+        <label class="hint" for="pgntext">Paste a PGN, choose a file, or drop a .pgn file anywhere on the page.</label>
+        <textarea id="pgntext" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"></textarea>
+        <div class="impact">
+          <button class="pri" id="pgnload">Load game</button>
+          <label class="filebtn">Choose file<input type="file" id="pgnfile" accept=".pgn,text/plain,application/x-chess-pgn" hidden></label>
+          <button id="pgncancel">Cancel</button>
+        </div>
+        <p class="err" id="pgnerr" hidden></p>
       </div>
       <div>
         <div class="wp"><span>White <b id="wpw">50%</b></span><span>Eval <b id="evalcp">0.0</b></span><span><b id="wpb">50%</b> Black</span></div>
+      </div>
+      <div class="review" id="review" hidden>
+        <svg id="graph" role="img" aria-label="Pawn's evaluation over the game. Click to jump to a move."></svg>
+        <div class="nav">
+          <button id="nfirst" aria-label="First position">&laquo;</button>
+          <button id="nprev" aria-label="Previous move">&lsaquo;</button>
+          <button id="nnext" aria-label="Next move">&rsaquo;</button>
+          <button id="nlast" aria-label="Last position">&raquo;</button>
+        </div>
+        <button id="fromhere">Play from here against Pawn</button>
       </div>
       <div class="sheet" id="sheet"></div>
     </aside>
@@ -118,15 +156,24 @@ const $ = (id) => document.getElementById(id);
 const game = new Chess();
 let pawn = null, me = "w", flipped = false, sel = null, busy = false, wpWhite = 0.5, dragging = null;
 const posKey = (fen) => fen.split(" ").slice(0, 4).join(" ");
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+let startFen = START, review = null;
 
 function keysSoFar() {
-  const g = new Chess(), keys = [posKey(g.fen())];
+  const g = new Chess(startFen), keys = [posKey(g.fen())];
   for (const m of game.history({verbose: true})) { g.move(m); keys.push(posKey(g.fen())); }
   return keys;
 }
 
 function pawnMove() {
-  const fen = game.fen(), r = pawn.evaluate(fen);
+  const best = pawnChoice(pawn.evaluate(game.fen()));
+  game.move({from: best.from, to: best.to, promotion: "q"});
+  pendingAnim = {from: best.from, to: best.to};
+}
+
+// The move Pawn plays in the current position: highest policy logit among legal moves,
+// skipping repetitions when the value head thinks it is winning.
+function pawnChoice(r) {
   let legal = game.moves({verbose: true}).filter(m => !m.promotion || m.promotion === "q");
   if (r.value > 0.6) {
     const keys = new Set(keysSoFar());
@@ -138,12 +185,12 @@ function pawnMove() {
     const s = r.policy[pawn.uciToIdx(m.from + m.to, r.flip)];
     if (s > bs) { bs = s; best = m; }
   }
-  game.move({from: best.from, to: best.to, promotion: "q"});
-  pendingAnim = {from: best.from, to: best.to};
+  return best;
 }
 
 function updateEval() {
   if (!pawn) return;
+  if (review) { wpWhite = evalAt(review.ply); return; }
   const r = pawn.evaluate(game.fen());
   wpWhite = game.turn() === "w" ? r.value : 1 - r.value;
   if (game.in_checkmate()) wpWhite = game.turn() === "w" ? 0 : 1;
@@ -151,7 +198,7 @@ function updateEval() {
 }
 
 function outcome() {
-  if (game.in_checkmate()) return (game.turn() === me ? "Pawn wins" : "You win") + "<small>Checkmate.</small>";
+  if (game.in_checkmate()) return (review ? (game.turn() === "w" ? "Black wins" : "White wins") : game.turn() === me ? "Pawn wins" : "You win") + "<small>Checkmate.</small>";
   if (game.in_stalemate()) return "Draw<small>Stalemate.</small>";
   if (game.in_threefold_repetition()) return "Draw<small>Threefold repetition.</small>";
   if (game.insufficient_material()) return "Draw<small>Insufficient material.</small>";
@@ -179,6 +226,7 @@ function render() {
   }
   const load = $("load");
   el.innerHTML = html;
+  drawArrow();
   if (pendingAnim) { const a = pendingAnim; pendingAnim = null; runAnim(a); }
   if (!pawn) el.appendChild(load);
   $("evalw").style.height = (wpWhite * 100).toFixed(1) + "%";
@@ -196,19 +244,25 @@ function render() {
   en.className = "enum " + (whiteAhead ? "on-w" : "on-b") + ((whiteAhead !== flipped) ? " at-bottom" : " at-top");
   const out = outcome();
   $("status").innerHTML = !pawn ? $("status").innerHTML
+    : review ? reviewStatus(out)
     : out ? out
     : busy ? `<span class="dots">Pawn is thinking</span><small>One forward pass.</small>`
     : game.turn() === me ? `Your move<small>You play ${me === "w" ? "White" : "Black"}${game.in_check() ? ", and you are in check" : ""}.</small>`
     : "Pawn to move";
-  const s = hist.map(m => m.san);
-  let sh = "";
-  for (let i = 0; i < s.length; i += 2) {
-    const c1 = i === s.length - 1 ? "cur" : "", c2 = i + 1 === s.length - 1 ? "cur" : "";
-    sh += `<span class="n">${i / 2 + 1}.</span><span><span class="${c1}">${s[i]}</span></span><span><span class="${c2}">${s[i + 1] || ""}</span></span>`;
-  }
-  $("sheet").innerHTML = sh || `<div class="empty">${me === "w" ? "You have White. Make the first move." : "Pawn opens."}</div>`;
-  $("sheet").scrollTop = 1e6;
-  $("undo").disabled = busy || !pawn || hist.length === 0;
+  const s = (review ? review.moves : hist).map(m => m.san), cur = review ? review.ply - 1 : s.length - 1;
+  const cell = (i) => s[i] === undefined ? "<span></span>"
+    : `<span><span class="${i === cur ? "cur" : ""}"${review ? ` data-ply="${i + 1}"` : ""}>${esc(s[i])}</span></span>`;
+  const sp = startFen.split(" ");
+  let sh = "", no = +sp[5] || 1, i = 0;
+  if (sp[1] === "b" && s.length) { sh += `<span class="n">${no}.</span><span>...</span>${cell(0)}`; i = 1; no++; }
+  for (; i < s.length; i += 2, no++) sh += `<span class="n">${no}.</span>${cell(i)}${cell(i + 1)}`;
+  const sheet = $("sheet");
+  sheet.innerHTML = sh || `<div class="empty">${me === "w" ? "You have White. Make the first move." : "Pawn opens."}</div>`;
+  const c = review && sheet.querySelector(".cur");
+  sheet.scrollTop = review ? (c ? c.offsetTop - sheet.clientHeight / 2 : 0) : 1e6;
+  $("review").hidden = !review;
+  if (review) drawGraph();
+  $("undo").disabled = busy || !pawn || hist.length === 0 || !!review;
   $("bw").classList.toggle("pri", me === "w"); $("bb").classList.toggle("pri", me === "b");
   $("bw").setAttribute("aria-pressed", me === "w"); $("bb").setAttribute("aria-pressed", me === "b");
 }
@@ -313,11 +367,189 @@ window.addEventListener("pointerup", (e) => {
 window.addEventListener("pointercancel", () => { if (dragging) { dragging.ghost.remove(); dragging = null; render(); } });
 
 function newGame(color) {
+  fillToken++; review = null; startFen = START;
   game.reset(); me = color; flipped = color === "b"; sel = null; wpWhite = 0.5;
   updateEval();
   if (color === "b") { busy = true; render(); setTimeout(() => { pawnMove(); busy = false; updateEval(); render(); }, 60); }
   else render();
 }
+
+// ---- Game review: import a PGN and step through it with Pawn's opinion of each position ----
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let fillToken = 0;
+
+function cleanPgn(text) {
+  let t = text.replace(/^﻿/, "").replace(/\r/g, "");
+  t = t.split(/\n\s*\n(?=\s*\[Event\s)/)[0];               // first game of a multi-game file
+  t = t.replace(/\{[^}]*\}/g, " ").replace(/\$\d+/g, " ");  // comments and NAGs
+  while (/\([^()]*\)/.test(t)) t = t.replace(/\([^()]*\)/g, " "); // variations, innermost first
+  return t.split("\n").map(l => /^\s*\[/.test(l) ? l : l.replace(/;.*$/, "")).join("\n").trim();
+}
+
+function loadPgn(text) {
+  const err = $("pgnerr");
+  err.hidden = true;
+  if (!pawn) return false;
+  const t = new Chess();
+  if (!t.load_pgn(cleanPgn(text), {sloppy: true})) {
+    err.textContent = "That doesn't read as a valid PGN. Check the moves, or try one game at a time.";
+    err.hidden = false;
+    return false;
+  }
+  const headers = t.header(), moves = t.history({verbose: true});
+  while (t.undo()) {}
+  const start = t.fen();
+  if (!moves.length) { err.textContent = "No moves found in that game."; err.hidden = false; return false; }
+  const fens = [start], mates = [t.in_checkmate()];
+  for (const m of moves) { t.move(m); fens.push(t.fen()); mates.push(t.in_checkmate()); }
+  startFen = start; me = null; flipped = false; sel = null;
+  review = {headers, moves, fens, mates, ply: 0, evals: [], best: []};
+  $("impbox").hidden = true;
+  goPly(0, false);
+  fillEvals(++fillToken);
+  return true;
+}
+
+function evalAt(k) {
+  if (review.evals[k] !== undefined) return review.evals[k];
+  const fen = review.fens[k];
+  let wp;
+  if (review.mates[k]) wp = fen.split(" ")[1] === "w" ? 0 : 1;
+  else { const r = pawn.evaluate(fen); wp = fen.split(" ")[1] === "w" ? r.value : 1 - r.value; }
+  return (review.evals[k] = wp);
+}
+
+// Fill the eval graph in the background, one position per tick, so the page stays responsive.
+function fillEvals(token) {
+  const step = () => {
+    if (token !== fillToken || !review) return;
+    const k = review.evals.findIndex((v, i) => v === undefined && i <= review.moves.length);
+    const next = k >= 0 ? k : (review.evals.length <= review.moves.length ? review.evals.length : -1);
+    if (next < 0) { drawGraph(); return; }
+    evalAt(next);
+    if (next % 6 === 0 || next === review.moves.length) drawGraph();
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 0);
+}
+
+function goPly(k, animate = true) {
+  if (!review) return;
+  k = Math.max(0, Math.min(review.moves.length, k));
+  const prev = review.ply;
+  game.load(startFen);
+  for (let j = 0; j < k; j++) game.move(review.moves[j]);
+  review.ply = k; sel = null;
+  if (review.best[k] === undefined) {
+    if (game.game_over()) review.best[k] = null;
+    else {
+      const r = pawn.evaluate(game.fen()), b = pawnChoice(r);
+      review.best[k] = {from: b.from, to: b.to, san: b.san};
+    }
+  }
+  evalAt(k);
+  if (animate && k === prev + 1) pendingAnim = {from: review.moves[k - 1].from, to: review.moves[k - 1].to};
+  updateEval();
+  render();
+}
+
+function moveLabel(k) {
+  const parts = review.fens[k - 1].split(" "), no = parts[5], white = parts[1] === "w";
+  return `${no}${white ? "." : "..."} ${review.moves[k - 1].san}`;
+}
+
+function reviewStatus(out) {
+  const h = review.headers, k = review.ply, total = review.moves.length;
+  const title = `${esc(h.White || "White")} vs ${esc(h.Black || "Black")}`;
+  let line = (k === 0 ? "Start position" : `After ${esc(moveLabel(k))}`) + `, ply ${k} of ${total}.`;
+  const b = review.best[k], played = review.moves[k];
+  if (out) line += " " + out.replace(/<small>(.*)<\/small>/, ": $1");
+  else if (b) line += ` Pawn would play <b>${esc(b.san)}</b>` + (played ? (played.san === b.san ? ", as played." : `, the game went ${esc(played.san)}.`) : ".");
+  if (k === total && !out && h.Result && h.Result !== "*") line += ` Result ${esc(h.Result)}.`;
+  const meta = [h.Event, h.Date].filter(v => v && !/^\?/.test(v)).map(esc).join(", ");
+  return `${title}<small>${meta ? meta + "<br>" : ""}${line}</small>`;
+}
+
+function drawArrow() {
+  if (!review || game.game_over()) return;
+  const b = review.best[review.ply];
+  if (!b) return;
+  const xy = (sq) => {
+    let c = sq.charCodeAt(0) - 97, r = 8 - +sq[1];
+    if (flipped) { c = 7 - c; r = 7 - r; }
+    return [c + 0.5, r + 0.5];
+  };
+  const [x1, y1] = xy(b.from), [x2, y2] = xy(b.to), len = Math.hypot(x2 - x1, y2 - y1);
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, hx = x2 - ux * 0.38, hy = y2 - uy * 0.38;
+  const px = -uy, py = ux, w = 0.24;
+  const svg = `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><g fill="rgba(31,107,69,.82)" stroke="rgba(31,107,69,.82)">
+    <line x1="${x1 + ux * 0.18}" y1="${y1 + uy * 0.18}" x2="${hx}" y2="${hy}" stroke-width="0.17" stroke-linecap="round"/>
+    <polygon stroke="none" points="${x2 - ux * 0.1},${y2 - uy * 0.1} ${hx + px * w},${hy + py * w} ${hx - px * w},${hy - py * w}"/></g></svg>`;
+  $("board").insertAdjacentHTML("beforeend", svg);
+}
+
+function drawGraph() {
+  const g = $("graph");
+  if (!review || g.closest("[hidden]")) return;
+  const W = g.clientWidth || 300, H = g.clientHeight || 56, n = review.moves.length;
+  let last = 0.5, pts = [];
+  for (let k = 0; k <= n; k++) {
+    if (review.evals[k] !== undefined) last = review.evals[k];
+    pts.push(`${(k / Math.max(1, n) * W).toFixed(1)},${((1 - last) * H).toFixed(1)}`);
+  }
+  const cx = (review.ply / Math.max(1, n) * W).toFixed(1);
+  g.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  g.innerHTML = `<rect width="${W}" height="${H}" fill="#2a2a2a"/>
+    <polygon points="0,${H} ${pts.join(" ")} ${W},${H}" fill="#f3f1ea"/>
+    <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#8a8a8a" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#e0b43a" stroke-width="2.5"/>`;
+}
+
+$("graph").addEventListener("click", (e) => {
+  if (!review) return;
+  const r = $("graph").getBoundingClientRect();
+  goPly(Math.round((e.clientX - r.left) / r.width * review.moves.length), false);
+});
+$("sheet").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-ply]");
+  if (t && review) goPly(+t.dataset.ply, false);
+});
+$("nfirst").onclick = () => goPly(0, false);
+$("nprev").onclick = () => goPly(review.ply - 1, false);
+$("nnext").onclick = () => goPly(review.ply + 1);
+$("nlast").onclick = () => goPly(review.moves.length, false);
+$("fromhere").onclick = () => {
+  fillToken++;
+  review = null; me = game.turn(); flipped = me === "b"; sel = null;
+  updateEval(); render();
+};
+document.addEventListener("keydown", (e) => {
+  if (!review || e.target.closest("textarea,input,select")) return;
+  const k = {ArrowLeft: review.ply - 1, ArrowRight: review.ply + 1, Home: 0, End: review.moves.length}[e.key];
+  if (k === undefined) return;
+  e.preventDefault();
+  goPly(k, e.key === "ArrowRight");
+});
+$("imp").onclick = () => { $("impbox").hidden = !$("impbox").hidden; if (!$("impbox").hidden) $("pgntext").focus(); };
+$("pgncancel").onclick = () => { $("impbox").hidden = true; $("pgnerr").hidden = true; };
+$("pgnload").onclick = () => loadPgn($("pgntext").value);
+$("pgnfile").onchange = async (e) => {
+  const f = e.target.files[0];
+  if (f) { const txt = await f.text(); $("pgntext").value = txt; loadPgn(txt); }
+  e.target.value = "";
+};
+window.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); document.body.classList.add("dropping"); } });
+window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+window.addEventListener("drop", async (e) => {
+  document.body.classList.remove("dropping");
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  e.preventDefault();
+  const txt = await f.text();
+  $("pgntext").value = txt;
+  if (!loadPgn(txt)) $("impbox").hidden = false;
+});
+new ResizeObserver(() => drawGraph()).observe($("graph"));
 $("bw").onclick = () => newGame("w");
 $("bb").onclick = () => newGame("b");
 $("flip").onclick = () => { flipped = !flipped; render(); };
