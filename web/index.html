@@ -69,6 +69,8 @@ footer small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
 .enum.on-w{color:#1b1712}.enum.on-b{color:#f3f1ea}
 #evalcp{font-variant-numeric:tabular-nums}
 .wide{grid-column:1/-1}
+.hcrow{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.hcrow select{font:700 14px/1.2 "Space Grotesk","Instrument Sans",sans-serif;min-height:40px;padding:8px 10px;border:2.5px solid var(--line);border-radius:0;background:var(--panel);color:var(--ink);box-shadow:3px 3px 0 var(--line);cursor:pointer;width:100%}
 .impbox,.review{display:flex;flex-direction:column;gap:10px}
 .impbox textarea{width:100%;min-height:120px;font:15px/1.45 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
 .impact{display:flex;flex-wrap:wrap;gap:8px}
@@ -150,6 +152,16 @@ body.theater .panel{width:100%;max-width:min(100%,760px);margin:0 auto}
         <button id="flip">Flip board</button>
         <button class="wide" id="imp">Import a game (PGN)</button>
       </div>
+      <label class="hcrow" for="hc">Handicap for Pawn
+        <select id="hc">
+          <option value="none">None, full strength</option>
+          <option value="pawn">Without its f-pawn</option>
+          <option value="knight">Without a knight</option>
+          <option value="rook">Without a rook</option>
+          <option value="queen">Without its queen</option>
+          <option value="queenrook">Without its queen and a rook</option>
+        </select>
+      </label>
       <div class="impbox" id="impbox" hidden>
         <label class="hint" for="pgntext">Paste a PGN, choose a file, or drop a .pgn file anywhere on the page.</label>
         <textarea id="pgntext" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"></textarea>
@@ -196,7 +208,32 @@ const game = new Chess();
 let pawn = null, me = "w", flipped = false, sel = null, busy = false, wpWhite = 0.5, dragging = null;
 const posKey = (fen) => fen.split(" ").slice(0, 4).join(" ");
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-let startFen = START, review = null;
+let startFen = START, review = null, gameHc = "none";
+// Classic odds games: the stronger side starts without some material. Squares are given for
+// Black; they are mirrored when Pawn plays White.
+const HANDICAPS = {
+  none: {sq: [], label: ""},
+  pawn: {sq: ["f7"], label: "without its f-pawn"},
+  knight: {sq: ["b8"], label: "without a knight"},
+  rook: {sq: ["a8"], label: "without a rook"},
+  queen: {sq: ["d8"], label: "without its queen"},
+  queenrook: {sq: ["d8", "a8"], label: "without its queen and a rook"},
+};
+let handicap = "none";
+try { const v = localStorage.getItem("pawn-handicap"); if (v && HANDICAPS[v]) handicap = v; } catch (e) {}
+function handicapFen(color, hc) {
+  const pawnSide = color === "w" ? "b" : "w", g = new Chess();
+  let castle = g.fen().split(" ")[2];
+  for (const sq of HANDICAPS[hc].sq) {
+    const s = pawnSide === "w" ? sq[0] + (9 - +sq[1]) : sq;
+    g.remove(s);
+    if (s === "a8") castle = castle.replace("q", "");
+    if (s === "a1") castle = castle.replace("Q", "");
+  }
+  const parts = g.fen().split(" ");
+  parts[2] = castle || "-";
+  return parts.join(" ");
+}
 
 function keysSoFar() {
   const g = new Chess(startFen), keys = [posKey(g.fen())];
@@ -287,7 +324,7 @@ function render() {
     : review ? reviewStatus(out)
     : out ? out
     : busy ? `<span class="dots">Pawn is thinking</span><small>One forward pass.</small>`
-    : game.turn() === me ? `Your move<small>You play ${me === "w" ? "White" : "Black"}${game.in_check() ? ", and you are in check" : ""}.</small>`
+    : game.turn() === me ? `Your move<small>You play ${me === "w" ? "White" : "Black"}${game.in_check() ? ", and you are in check" : ""}.${gameHc !== "none" ? ` Pawn plays ${HANDICAPS[gameHc].label}.` : ""}</small>`
     : "Pawn to move";
   const s = (review ? review.moves : hist).map(m => m.san), cur = review ? review.ply - 1 : s.length - 1;
   const cell = (i) => s[i] === undefined ? "<span></span>"
@@ -407,8 +444,8 @@ window.addEventListener("pointerup", (e) => {
 window.addEventListener("pointercancel", () => { if (dragging) { dragging.ghost.remove(); dragging = null; render(); } });
 
 function newGame(color) {
-  fillToken++; review = null; startFen = START;
-  game.reset(); me = color; flipped = color === "b"; sel = null; wpWhite = 0.5;
+  fillToken++; review = null; gameHc = handicap; startFen = handicapFen(color, handicap);
+  game.load(startFen); me = color; flipped = color === "b"; sel = null; wpWhite = 0.5;
   updateEval();
   if (color === "b") { busy = true; render(); setTimeout(() => { pawnMove(); busy = false; updateEval(); render(); }, 60); }
   else render();
@@ -442,7 +479,7 @@ function loadPgn(text) {
   if (!moves.length) { err.textContent = "No moves found in that game."; err.hidden = false; return false; }
   const fens = [start], mates = [t.in_checkmate()];
   for (const m of moves) { t.move(m); fens.push(t.fen()); mates.push(t.in_checkmate()); }
-  startFen = start; me = null; flipped = false; sel = null;
+  startFen = start; gameHc = "none"; me = null; flipped = false; sel = null;
   review = {headers, moves, fens, mates, ply: 0, evals: [], best: []};
   $("impbox").hidden = true;
   goPly(0, false);
@@ -604,6 +641,12 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "t" || e.key === "T") && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest("textarea,input,select")) setWide(!document.body.classList.contains("theater"));
 });
 try { if (localStorage.getItem("pawn-wide") === "1") setWide(true, false); } catch (e) {}
+$("hc").value = handicap;
+$("hc").onchange = (e) => {
+  handicap = e.target.value;
+  try { localStorage.setItem("pawn-handicap", handicap); } catch (err) {}
+  if (!busy) newGame(me || "w");
+};
 $("bw").onclick = () => newGame("w");
 $("bb").onclick = () => newGame("b");
 $("flip").onclick = () => { flipped = !flipped; render(); };
