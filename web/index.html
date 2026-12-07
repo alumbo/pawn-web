@@ -140,6 +140,11 @@ body.theater .game{row-gap:36px}
 .widebtn .col,body.theater .widebtn .exp{display:none}
 body.theater .widebtn .col{display:block}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.promo{position:fixed;z-index:70;display:flex;flex-direction:column;background:var(--panel);outline:3px solid var(--hard);box-shadow:6px 6px 0 3px var(--hard)}
+.promo button,.promo button:hover,.promo button:active{display:block;width:100%;aspect-ratio:1;height:auto;min-height:0;padding:6%;border:0;border-bottom:2px solid var(--hard);border-radius:0;background:#fefefc;box-shadow:none;transform:none}
+.promo button:last-child{border-bottom:0}
+.promo button:hover,.promo button:focus-visible{background:#ffd340;outline:none}
+.promo img{display:block;width:100%;height:100%;pointer-events:none}
 @media(max-width:480px){#board{box-shadow:0 0 0 4px var(--hard),6px 6px 0 4px var(--hard)}.panel{box-shadow:5px 5px 0 var(--hard)}}
 @media(prefers-reduced-motion:reduce){.evalbar .w{transition:none}.dots::after{animation:none;content:"..."}}
 @media(max-width:720px),(orientation:portrait) and (max-width:1024px){.game{grid-template-columns:minmax(0,1fr)}.boardcol{max-width:640px;margin:0 auto}.panel{max-width:640px;width:100%;margin:0 auto}}
@@ -429,10 +434,47 @@ function runAnim({from, to}) {
   animRaf = requestAnimationFrame(step);
 }
 
+// Promotion picker: Pawn can only promote to a queen (its move head has no slot for the piece),
+// but you can choose. The four pieces open over the promotion square, queen closest.
+let promo = null;
+function closePromo() { if (promo) { promo.el.remove(); promo = null; } }
+function openPromo(from, to, animate) {
+  const sq = $("board").querySelector(`[data-sq="${to}"]`);
+  if (!sq) return;
+  const r = sq.getBoundingClientRect(), b = $("board").getBoundingClientRect();
+  const atTop = r.top - b.top < b.height / 2, names = {q: "Queen", n: "Knight", r: "Rook", b: "Bishop"};
+  const order = atTop ? ["q", "n", "r", "b"] : ["b", "r", "n", "q"];
+  const el = document.createElement("div");
+  el.className = "promo";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Promote to");
+  el.style.left = r.left + "px"; el.style.width = r.width + "px";
+  el.style.top = (atTop ? r.top : r.bottom - 4 * r.height) + "px";
+  el.innerHTML = order.map(t => `<button data-t="${t}" aria-label="${names[t]}"><img src="${PIECES[me + t.toUpperCase()]}" alt="" draggable="false"></button>`).join("");
+  el.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    closePromo();
+    game.move({from, to, promotion: btn.dataset.t});
+    if (animate) pendingAnim = {from, to};
+    afterHumanMove();
+  });
+  document.body.appendChild(el);
+  promo = {el};
+  el.querySelector("button").focus();
+}
+window.addEventListener("pointerdown", (e) => {
+  if (promo && !e.target.closest(".promo")) { e.stopPropagation(); e.preventDefault(); closePromo(); render(); }
+}, true);
+window.addEventListener("keydown", (e) => { if (promo && e.key === "Escape") { closePromo(); render(); } });
+window.addEventListener("resize", () => { if (promo) { closePromo(); render(); } });
+window.addEventListener("scroll", () => { if (promo) { closePromo(); render(); } }, true);
+
 function tryMove(from, to, animate = true) {
-  if (busy || !pawn || game.game_over() || game.turn() !== me) return false;
-  const ok = game.moves({square: from, verbose: true}).some(m => m.to === to);
-  if (!ok) return false;
+  if (busy || promo || !pawn || game.game_over() || game.turn() !== me) return false;
+  const cand = game.moves({square: from, verbose: true}).filter(m => m.to === to);
+  if (!cand.length) return false;
+  if (cand.some(m => m.promotion)) { sel = null; render(); openPromo(from, to, animate); return true; }
   game.move({from, to, promotion: "q"});
   if (animate) pendingAnim = {from, to};
   afterHumanMove();
