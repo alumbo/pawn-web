@@ -24,6 +24,8 @@ h1{font-size:clamp(30px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 .evalbar .w{position:absolute;left:0;right:0;bottom:0;background:#f3f1ea;transition:height .35s}
 .evalbar.flip .w{bottom:auto;top:0}
 #board{position:relative;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));container-type:inline-size;border-radius:1px;overflow:hidden;box-shadow:0 0 0 4px #111;touch-action:none;user-select:none;-webkit-user-select:none}
+.boardcol{-webkit-user-select:none;user-select:none}
+#board,#board *{-webkit-user-drag:none}
 .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .sq.l{background:var(--lt)}.sq.d{background:var(--dk)}
 .sq.last::before,.sq.sel::before,.sq.chk::before{content:"";position:absolute;inset:0}
@@ -445,7 +447,12 @@ function ownPiece(sq) {
 
 const sqAt = (x, y) => { const t = document.elementFromPoint(x, y); const s = t && t.closest && t.closest(".sq"); return s ? s.dataset.sq : null; };
 
+// Block the browser's native drag and text selection on the board: otherwise a drag that starts
+// on a selection picks up a ghost image of the whole board instead of the piece.
+$("board").addEventListener("dragstart", (e) => e.preventDefault());
 $("board").addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  try { window.getSelection().removeAllRanges(); } catch (err) {}
   const sq = sqAt(e.clientX, e.clientY);
   if (!sq || !pawn) return;
   if (sel && sel !== sq && tryMove(sel, sq)) return;
