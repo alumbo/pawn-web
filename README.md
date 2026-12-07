@@ -116,7 +116,7 @@ data prep, `stockfish` and `zstd` (`brew install stockfish zstd`).
 uv run demo.py            # http://localhost:8000
 ```
 
-**Play in the browser without MLX** at **[alumbo.github.io/pawn-web](https://alumbo.github.io/pawn-web/)**
+**Play in the browser without MLX** at **[play-pawn.com](https://play-pawn.com)**
 (any OS, including Intel Macs, or a phone).
 
 ![Playing Pawn in the browser](assets/web-demo.png)
